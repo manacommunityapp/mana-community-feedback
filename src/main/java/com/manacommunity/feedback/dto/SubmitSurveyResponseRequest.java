@@ -13,10 +13,10 @@ public class SubmitSurveyResponseRequest {
     @NotBlank(message = "surveyId is required")
     private String surveyId;
 
-    @NotBlank(message = "communityId is required")
+    /** Set by the server from the signed-in user. */
     private String communityId;
 
-    @NotBlank(message = "userId is required")
+    /** Set by the server from the signed-in user. */
     private String userId;
 
     @NotBlank(message = "answersJson is required")

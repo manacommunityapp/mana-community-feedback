@@ -1,5 +1,8 @@
 package com.manacommunity.feedback.controller;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.manacommunity.common.user.security.UserPrincipal;
+import com.manacommunity.feedback.security.FeedbackAccessGuard;
 import com.manacommunity.common.dto.ApiResponse;
 import com.manacommunity.feedback.dto.CreateSurveyRequest;
 import com.manacommunity.feedback.dto.SubmitSurveyResponseRequest;
@@ -25,7 +28,10 @@ public class SurveyController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<SurveyFormEntity>> createSurvey(
-            @Valid @RequestBody CreateSurveyRequest request) {
+            @Valid @RequestBody CreateSurveyRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        FeedbackAccessGuard.assertManager(principal);
+        request.setCommunityId(FeedbackAccessGuard.resolveCommunityId(principal, request.getCommunityId()));
         log.info("[API] Create survey for community={}", request.getCommunityId());
         SurveyFormEntity created = surveyService.createSurvey(request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -33,20 +39,31 @@ public class SurveyController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<SurveyFormEntity>> getSurveyById(@PathVariable String id) {
+    public ResponseEntity<ApiResponse<SurveyFormEntity>> getSurveyById(
+            @PathVariable String id,
+            @AuthenticationPrincipal UserPrincipal principal) {
         SurveyFormEntity survey = surveyService.getSurveyById(id);
+        FeedbackAccessGuard.assertSameCommunity(principal, survey.getCommunityId());
         return ResponseEntity.ok(ApiResponse.success("Survey retrieved successfully", survey));
     }
 
     @GetMapping("/community/{communityId}/active")
-    public ResponseEntity<ApiResponse<List<SurveyFormEntity>>> getActiveSurveys(@PathVariable String communityId) {
+    public ResponseEntity<ApiResponse<List<SurveyFormEntity>>> getActiveSurveys(
+            @PathVariable String communityId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        FeedbackAccessGuard.resolveCommunityId(principal, communityId);
         List<SurveyFormEntity> active = surveyService.getActiveSurveys(communityId);
         return ResponseEntity.ok(ApiResponse.success("Active surveys retrieved", active));
     }
 
     @PostMapping("/responses")
     public ResponseEntity<ApiResponse<SurveyResponseEntity>> submitResponse(
-            @Valid @RequestBody SubmitSurveyResponseRequest request) {
+            @Valid @RequestBody SubmitSurveyResponseRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        SurveyFormEntity survey = surveyService.getSurveyById(request.getSurveyId());
+        FeedbackAccessGuard.assertSameCommunity(principal, survey.getCommunityId());
+        request.setCommunityId(survey.getCommunityId());
+        request.setUserId(FeedbackAccessGuard.userId(principal));
         log.info("[API] Submit response for survey={}", request.getSurveyId());
         SurveyResponseEntity response = surveyService.submitResponse(request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -54,7 +71,11 @@ public class SurveyController {
     }
 
     @GetMapping("/{id}/responses")
-    public ResponseEntity<ApiResponse<List<SurveyResponseEntity>>> getResponses(@PathVariable String id) {
+    public ResponseEntity<ApiResponse<List<SurveyResponseEntity>>> getResponses(
+            @PathVariable String id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        FeedbackAccessGuard.assertManager(principal);
+        FeedbackAccessGuard.assertSameCommunity(principal, surveyService.getSurveyById(id).getCommunityId());
         List<SurveyResponseEntity> responses = surveyService.getResponses(id);
         return ResponseEntity.ok(ApiResponse.success("Survey responses retrieved", responses));
     }

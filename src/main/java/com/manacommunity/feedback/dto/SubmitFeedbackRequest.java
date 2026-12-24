@@ -4,7 +4,6 @@ import com.manacommunity.feedback.model.enums.FeedbackModuleType;
 import com.manacommunity.feedback.model.enums.FeedbackType;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
@@ -15,10 +14,10 @@ import lombok.*;
 @Builder
 public class SubmitFeedbackRequest {
 
-    @NotBlank(message = "communityId is required")
+    /** Set by the server from the signed-in user. */
     private String communityId;
 
-    @NotBlank(message = "userId is required")
+    /** Set by the server from the signed-in user. */
     private String userId;
 
     @NotNull(message = "moduleType is required")

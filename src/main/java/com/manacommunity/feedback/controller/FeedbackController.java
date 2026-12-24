@@ -1,5 +1,8 @@
 package com.manacommunity.feedback.controller;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.manacommunity.common.user.security.UserPrincipal;
+import com.manacommunity.feedback.security.FeedbackAccessGuard;
 import com.manacommunity.common.dto.ApiResponse;
 import com.manacommunity.feedback.dto.SubmitFeedbackRequest;
 import com.manacommunity.feedback.dto.UpdateFeedbackStatusRequest;
@@ -25,7 +28,10 @@ public class FeedbackController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<FeedbackSubmissionEntity>> submitFeedback(
-            @Valid @RequestBody SubmitFeedbackRequest request) {
+            @Valid @RequestBody SubmitFeedbackRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        request.setCommunityId(FeedbackAccessGuard.resolveCommunityId(principal, request.getCommunityId()));
+        request.setUserId(FeedbackAccessGuard.userId(principal));
         log.info("[API] Submit feedback for community={} module={}", request.getCommunityId(), request.getModuleType());
         FeedbackSubmissionEntity saved = feedbackService.submitFeedback(request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -33,15 +39,21 @@ public class FeedbackController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<FeedbackSubmissionEntity>> getFeedbackById(@PathVariable String id) {
+    public ResponseEntity<ApiResponse<FeedbackSubmissionEntity>> getFeedbackById(
+            @PathVariable String id,
+            @AuthenticationPrincipal UserPrincipal principal) {
         FeedbackSubmissionEntity entity = feedbackService.getFeedbackById(id);
+        FeedbackAccessGuard.assertCanRead(principal, entity);
         return ResponseEntity.ok(ApiResponse.success("Feedback retrieved successfully", entity));
     }
 
     @PutMapping("/{id}/status")
     public ResponseEntity<ApiResponse<FeedbackSubmissionEntity>> updateStatus(
             @PathVariable String id,
-            @Valid @RequestBody UpdateFeedbackStatusRequest request) {
+            @Valid @RequestBody UpdateFeedbackStatusRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        FeedbackAccessGuard.assertManager(principal);
+        FeedbackAccessGuard.assertSameCommunity(principal, feedbackService.getFeedbackById(id).getCommunityId());
         log.info("[API] Update feedback status for id={} to {}", id, request.getStatus());
         FeedbackSubmissionEntity updated = feedbackService.updateStatus(id, request);
         return ResponseEntity.ok(ApiResponse.success("Feedback status updated successfully", updated));
@@ -50,20 +62,29 @@ public class FeedbackController {
     @GetMapping("/community/{communityId}")
     public ResponseEntity<ApiResponse<List<FeedbackSubmissionEntity>>> getByCommunity(
             @PathVariable String communityId,
-            @RequestParam(required = false) FeedbackModuleType module) {
+            @RequestParam(required = false) FeedbackModuleType module,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        FeedbackAccessGuard.assertManager(principal);
+        FeedbackAccessGuard.resolveCommunityId(principal, communityId);
         List<FeedbackSubmissionEntity> list = feedbackService.getFeedbackByCommunity(communityId, module);
         return ResponseEntity.ok(ApiResponse.success("Community feedback retrieved", list));
     }
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<ApiResponse<List<FeedbackSubmissionEntity>>> getByUser(@PathVariable String userId) {
-        List<FeedbackSubmissionEntity> list = feedbackService.getFeedbackByUser(userId);
+    public ResponseEntity<ApiResponse<List<FeedbackSubmissionEntity>>> getByUser(
+            @PathVariable String userId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        List<FeedbackSubmissionEntity> list = FeedbackAccessGuard.readable(
+                principal, feedbackService.getFeedbackByUser(userId));
         return ResponseEntity.ok(ApiResponse.success("User feedback retrieved", list));
     }
 
     @GetMapping("/reference/{referenceId}")
-    public ResponseEntity<ApiResponse<List<FeedbackSubmissionEntity>>> getByReference(@PathVariable String referenceId) {
-        List<FeedbackSubmissionEntity> list = feedbackService.getFeedbackByReference(referenceId);
+    public ResponseEntity<ApiResponse<List<FeedbackSubmissionEntity>>> getByReference(
+            @PathVariable String referenceId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        List<FeedbackSubmissionEntity> list = FeedbackAccessGuard.readable(
+                principal, feedbackService.getFeedbackByReference(referenceId));
         return ResponseEntity.ok(ApiResponse.success("Reference feedback retrieved", list));
     }
 }
