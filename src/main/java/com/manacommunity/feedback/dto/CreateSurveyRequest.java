@@ -11,7 +11,7 @@ import lombok.*;
 @Builder
 public class CreateSurveyRequest {
 
-    @NotBlank(message = "communityId is required")
+    /** Defaults to the signed-in user's community. */
     private String communityId;
 
     @NotBlank(message = "title is required")
