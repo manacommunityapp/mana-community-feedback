@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -48,6 +49,7 @@ public class FeedbackController {
     }
 
     @PutMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','COMMUNITY_ADMIN','FACILITY_MANAGER')")
     public ResponseEntity<ApiResponse<FeedbackSubmissionEntity>> updateStatus(
             @PathVariable String id,
             @Valid @RequestBody UpdateFeedbackStatusRequest request,
@@ -60,6 +62,7 @@ public class FeedbackController {
     }
 
     @GetMapping("/community/{communityId}")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','COMMUNITY_ADMIN','FACILITY_MANAGER')")
     public ResponseEntity<ApiResponse<List<FeedbackSubmissionEntity>>> getByCommunity(
             @PathVariable String communityId,
             @RequestParam(required = false) FeedbackModuleType module,

@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,6 +28,7 @@ public class SurveyController {
     private final SurveyService surveyService;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','COMMUNITY_ADMIN','FACILITY_MANAGER')")
     public ResponseEntity<ApiResponse<SurveyFormEntity>> createSurvey(
             @Valid @RequestBody CreateSurveyRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
@@ -71,6 +73,7 @@ public class SurveyController {
     }
 
     @GetMapping("/{id}/responses")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','COMMUNITY_ADMIN','FACILITY_MANAGER')")
     public ResponseEntity<ApiResponse<List<SurveyResponseEntity>>> getResponses(
             @PathVariable String id,
             @AuthenticationPrincipal UserPrincipal principal) {

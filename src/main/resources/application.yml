@@ -5,13 +5,13 @@ spring:
   application:
     name: mana-community-feedback
   datasource:
-    url: 
-    username: 
-    password: 
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:manacommunity}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:mana}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:mana_dev_password}}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: ${DDL_AUTO:update}
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -27,3 +27,12 @@ logging:
   level:
     com.manacommunity.feedback: DEBUG
     org.springframework.security: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized

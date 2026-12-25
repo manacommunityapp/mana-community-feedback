@@ -10,6 +10,7 @@ import com.manacommunity.feedback.service.FeedbackAnalyticsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @Slf4j
@@ -21,6 +22,7 @@ public class FeedbackAnalyticsController {
     private final FeedbackAnalyticsService analyticsService;
 
     @GetMapping("/community/{communityId}")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','COMMUNITY_ADMIN','FACILITY_MANAGER')")
     public ResponseEntity<ApiResponse<FeedbackAnalyticsSummary>> getCommunityAnalytics(
             @PathVariable String communityId,
             @RequestParam(required = false) FeedbackModuleType module,
